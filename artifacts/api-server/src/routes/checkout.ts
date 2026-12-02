@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { createEasyPayCheckout } from "../lib/easypay.js";
 import { notifyOrder } from "../lib/notify.js";
-import { setPendingOrder, type Lang } from "../lib/orderStore.js";
+import { setPendingOrder, type Lang, type StoredOrderItem } from "../lib/orderStore.js";
 import { rateLimit } from "../lib/rateLimit.js";
 import { isValidEmail } from "../lib/validate.js";
+import { evaluateCode, itemsForDisplay, lookupCode } from "../lib/discountCodes.js";
 
 const VALID_LANGS: Lang[] = ["PT", "EN", "DE", "NL"];
 
@@ -86,10 +87,34 @@ function calculateShippingCents(totalWeightGrams: number, subtotalCents: number,
   return tierLookup(totalWeightGrams, INTL_SHIPPING_TIERS, INTL_SHIPPING_ADIC_CENTS_PER_KG);
 }
 
+// Lets the cart check a code before checkout. The checkout route re-checks
+// everything itself — this only drives the preview the customer sees.
+// Throttled so codes can't be guessed by brute force.
+const discountLimiter = rateLimit({
+  bucket: "discount",
+  perIp: 30,
+  global: 600,
+  windowMs: 10 * 60 * 1000,
+});
+
+checkoutRouter.post("/discount-code", discountLimiter, (req, res) => {
+  const found = lookupCode((req.body as { code?: unknown })?.code);
+  if (!found.ok) {
+    res.status(404).json({ error: found.reason });
+    return;
+  }
+  res.json({
+    code: found.code,
+    percent: found.rule.percent,
+    minSubtotalCents: found.rule.minSubtotalCents,
+  });
+});
+
 checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
   try {
-    const { items, customer, shipping, lang: rawLang } = req.body as {
+    const { items, customer, shipping, lang: rawLang, discountCode } = req.body as {
       items: { id: string; quantity: number }[];
+      discountCode?: string;
       customer?: { name?: string; email?: string; phone?: string; nif?: string };
       shipping?: {
         address?: string;
@@ -164,19 +189,34 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       (sum, i) => sum + PRODUCTS[i.id].weightGrams * i.quantity,
       0
     );
+    // Free shipping is judged on the product subtotal before any discount.
     const shippingCents = calculateShippingCents(totalWeightGrams, subtotalCents, cleanShipping.country);
-    const amountCents = subtotalCents + shippingCents;
+
+    let discount: { code: string; percent: number; amountEur: number } | undefined;
+    let discountCents = 0;
+    if (typeof discountCode === "string" && discountCode.trim()) {
+      const evaluated = evaluateCode(discountCode, subtotalCents);
+      if (!evaluated.ok) {
+        res.status(400).json({ error: evaluated.reason, minSubtotalCents: evaluated.minSubtotalCents });
+        return;
+      }
+      discountCents = evaluated.discountCents;
+      discount = { code: evaluated.code, percent: evaluated.percent, amountEur: discountCents / 100 };
+    }
+
+    const amountCents = subtotalCents - discountCents + shippingCents;
 
     const { manifest, orderKey } = await createEasyPayCheckout({
       amountCents,
       customer: cleanCustomer,
     });
 
-    const itemsForStore = validItems.map((i) => ({
+    const itemsForStore: StoredOrderItem[] = validItems.map((i) => ({
       reference: i.id,
       name: PRODUCTS[i.id].name,
       quantity: i.quantity,
       unitPriceEur: PRODUCTS[i.id].price / 100,
+      ...(discount ? { discountPercent: discount.percent } : {}),
     }));
     if (shippingCents > 0) {
       itemsForStore.push({
@@ -196,6 +236,7 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       items: itemsForStore,
       totalEur: amountCents / 100,
       lang,
+      ...(discount ? { discount } : {}),
     });
 
     notifyOrder({
@@ -207,11 +248,7 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       shippingPostcode: cleanShipping.postcode,
       shippingCity: cleanShipping.city,
       shippingCountry: cleanShipping.country,
-      items: itemsForStore.map((i) => ({
-        name: i.name,
-        quantity: i.quantity,
-        unitPriceEur: i.unitPriceEur,
-      })),
+      items: itemsForDisplay(itemsForStore, discount),
       totalEur: amountCents / 100,
       status: "pending",
       lang,

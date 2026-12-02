@@ -1,3 +1,4 @@
+import { itemsForDisplay } from "../lib/discountCodes.js";
 import { Router } from "express";
 import { sendEmail, sendTelegram, sendCustomerConfirmation, sendInvoiceEmail } from "../lib/notify.js";
 import {
@@ -170,11 +171,7 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
           shippingPostcode: stored.shipping.postcode,
           shippingCity: stored.shipping.city,
           shippingCountry: stored.shipping.country,
-          items: stored.items.map((i) => ({
-            name: i.name,
-            quantity: i.quantity,
-            unitPriceEur: i.unitPriceEur,
-          })),
+          items: itemsForDisplay(stored.items, stored.discount),
           totalEur: stored.totalEur,
           paymentId,
           status: "paid",

@@ -1,3 +1,4 @@
+import { itemsForDisplay } from "./discountCodes.js";
 import {
   listPendingOrders,
   updatePendingOrderData,
@@ -86,7 +87,7 @@ export async function runCartRecovery(): Promise<CartRecoverySummary> {
     const recoveryOrder = {
       customerName: data.customer.name,
       customerEmail: data.customer.email,
-      items: data.items,
+      items: itemsForDisplay(data.items, data.discount),
       totalEur: data.totalEur,
       lang: data.lang,
     };

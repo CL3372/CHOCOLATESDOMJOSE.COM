@@ -378,6 +378,7 @@ export type IssueInvoiceArgs = {
     name: string;
     quantity: number;
     unitPriceEur: number; // VAT-included
+    discountPercent?: number; // line discount from a discount code
   }[];
   totalEur: number;
   paymentMethodLabel?: string;
@@ -417,7 +418,7 @@ export async function issueInvoiceReceipt(
         summary: i.name,
         qty: i.quantity,
         price: Number(priceExcl.toFixed(4)),
-        discount: 0,
+        discount: i.discountPercent ?? 0,
         order: idx + 1,
         taxes: [
           { tax_id: setup.tax_id_23, value: 23, order: 1, cumulative: 0 },

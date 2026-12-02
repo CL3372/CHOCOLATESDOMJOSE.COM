@@ -20527,27 +20527,27 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module.exports = Router6;
+    module.exports = Router7;
     module.exports.Route = Route;
-    function Router6(options) {
-      if (!(this instanceof Router6)) {
-        return new Router6(options);
+    function Router7(options) {
+      if (!(this instanceof Router7)) {
+        return new Router7(options);
       }
       const opts = options || {};
-      function router3(req, res, next) {
-        router3.handle(req, res, next);
+      function router4(req, res, next) {
+        router4.handle(req, res, next);
       }
-      Object.setPrototypeOf(router3, this);
-      router3.caseSensitive = opts.caseSensitive;
-      router3.mergeParams = opts.mergeParams;
-      router3.params = {};
-      router3.strict = opts.strict;
-      router3.stack = [];
-      return router3;
+      Object.setPrototypeOf(router4, this);
+      router4.caseSensitive = opts.caseSensitive;
+      router4.mergeParams = opts.mergeParams;
+      router4.params = {};
+      router4.strict = opts.strict;
+      router4.stack = [];
+      return router4;
     }
-    Router6.prototype = function() {
+    Router7.prototype = function() {
     };
-    Router6.prototype.param = function param(name, fn) {
+    Router7.prototype.param = function param(name, fn) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -20567,7 +20567,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router6.prototype.handle = function handle(req, res, callback) {
+    Router7.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -20694,7 +20694,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router6.prototype.use = function use(handler) {
+    Router7.prototype.use = function use(handler) {
       let offset = 0;
       let path = "/";
       if (typeof handler !== "function") {
@@ -20727,7 +20727,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router6.prototype.route = function route(path) {
+    Router7.prototype.route = function route(path) {
       const route2 = new Route(path);
       const layer = new Layer(path, {
         sensitive: this.caseSensitive,
@@ -20742,7 +20742,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router6.prototype[method] = function(path) {
+      Router7.prototype[method] = function(path) {
         const route = this.route(path);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -20925,13 +20925,13 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = __require("node:path").resolve;
     var once = require_once();
-    var Router6 = require_router();
+    var Router7 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports = module.exports = {};
     var trustProxyDefaultSymbol = "@@symbol:trust_proxy_default";
     app2.init = function init() {
-      var router3 = null;
+      var router4 = null;
       this.cache = /* @__PURE__ */ Object.create(null);
       this.engines = /* @__PURE__ */ Object.create(null);
       this.settings = /* @__PURE__ */ Object.create(null);
@@ -20940,13 +20940,13 @@ var require_application = __commonJS({
         configurable: true,
         enumerable: true,
         get: function getrouter() {
-          if (router3 === null) {
-            router3 = new Router6({
+          if (router4 === null) {
+            router4 = new Router7({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
           }
-          return router3;
+          return router4;
         }
       });
     };
@@ -21017,15 +21017,15 @@ var require_application = __commonJS({
       if (fns.length === 0) {
         throw new TypeError("app.use() requires a middleware function");
       }
-      var router3 = this.router;
+      var router4 = this.router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router3.use(path, fn2);
+          return router4.use(path, fn2);
         }
         debug(".use app under %s", path);
         fn2.mountpath = path;
         fn2.parent = this;
-        router3.use(path, function mounted_app(req, res, next) {
+        router4.use(path, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -23552,7 +23552,7 @@ var require_express = __commonJS({
     var EventEmitter = __require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router6 = require_router();
+    var Router7 = require_router();
     var req = require_request();
     var res = require_response();
     exports = module.exports = createApplication;
@@ -23574,8 +23574,8 @@ var require_express = __commonJS({
     exports.application = proto;
     exports.request = req;
     exports.response = res;
-    exports.Route = Router6.Route;
-    exports.Router = Router6;
+    exports.Route = Router7.Route;
+    exports.Router = Router7;
     exports.json = bodyParser.json;
     exports.raw = bodyParser.raw;
     exports.static = require_serve_static();
@@ -45278,12 +45278,12 @@ var require_lib5 = __commonJS({
 });
 
 // src/app.ts
-var import_express6 = __toESM(require_express2(), 1);
+var import_express7 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 var import_pino_http = __toESM(require_logger(), 1);
 
 // src/routes/index.ts
-var import_express5 = __toESM(require_express2(), 1);
+var import_express6 = __toESM(require_express2(), 1);
 
 // src/routes/health.ts
 var import_express = __toESM(require_express2(), 1);
@@ -49508,6 +49508,86 @@ async function sendCustomerConfirmation(order) {
   });
   console.log(`Customer confirmation (${lang}) sent to ${order.customerEmail}`);
 }
+var INVOICE_EMAIL_COPY = {
+  PT: {
+    subject: (n) => `A sua fatura-recibo ${n} \u2014 Chocolates Dom Jos\xE9`,
+    greeting: (name) => `Ol\xE1 ${name || ""},`.trim(),
+    body: "Em anexo encontra a fatura-recibo da sua encomenda. Obrigado pela sua compra!",
+    signature: "Com os melhores cumprimentos,<br/>Chocolates Dom Jos\xE9"
+  },
+  EN: {
+    subject: (n) => `Your invoice-receipt ${n} \u2014 Chocolates Dom Jos\xE9`,
+    greeting: (name) => `Hello ${name || ""},`.trim(),
+    body: "Please find your order's invoice-receipt attached. Thank you for your purchase!",
+    signature: "Kind regards,<br/>Chocolates Dom Jos\xE9"
+  },
+  DE: {
+    subject: (n) => `Ihre Rechnung ${n} \u2014 Chocolates Dom Jos\xE9`,
+    greeting: (name) => `Hallo ${name || ""},`.trim(),
+    body: "Im Anhang finden Sie die Rechnung zu Ihrer Bestellung. Vielen Dank f\xFCr Ihren Einkauf!",
+    signature: "Mit freundlichen Gr\xFC\xDFen,<br/>Chocolates Dom Jos\xE9"
+  },
+  NL: {
+    subject: (n) => `Uw factuur ${n} \u2014 Chocolates Dom Jos\xE9`,
+    greeting: (name) => `Hallo ${name || ""},`.trim(),
+    body: "In de bijlage vindt u de factuur van uw bestelling. Bedankt voor uw aankoop!",
+    signature: "Met vriendelijke groet,<br/>Chocolates Dom Jos\xE9"
+  }
+};
+async function sendInvoiceEmail(args) {
+  const cfg = buildTransport();
+  if (!cfg) {
+    console.warn("No SMTP/Gmail credentials configured \u2014 skipping invoice email");
+    return false;
+  }
+  if (!args.customerEmail || !args.pdfUrl) return false;
+  let buf;
+  try {
+    const res = await fetch(args.pdfUrl);
+    if (!res.ok) {
+      console.error("Invoice PDF download failed, HTTP", res.status);
+      return false;
+    }
+    const contentType = res.headers.get("content-type") || "";
+    buf = Buffer.from(await res.arrayBuffer());
+    if (!contentType.includes("pdf") && buf.length < 500) {
+      console.error(
+        "Invoice PDF download did not look like a PDF (content-type:",
+        contentType,
+        ", size:",
+        buf.length,
+        "bytes)"
+      );
+      return false;
+    }
+  } catch (e) {
+    console.error("Invoice PDF download error:", e);
+    return false;
+  }
+  const lang = args.lang ?? "PT";
+  const copy = INVOICE_EMAIL_COPY[lang] ?? INVOICE_EMAIL_COPY.PT;
+  const html = `
+  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#333">
+    <p>${copy.greeting(escapeHtml(args.customerName || ""))}</p>
+    <p>${copy.body}</p>
+    <p style="margin-top:24px;color:#555">${copy.signature}</p>
+  </div>`;
+  await cfg.transporter.sendMail({
+    from: cfg.from,
+    to: args.customerEmail,
+    subject: copy.subject(args.documentNumber),
+    html,
+    attachments: [
+      {
+        filename: `${(args.documentNumber || "fatura").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+        content: buf,
+        contentType: "application/pdf"
+      }
+    ]
+  });
+  console.log(`Invoice email (${lang}) sent to ${args.customerEmail}`);
+  return true;
+}
 async function notifyOrder(order) {
   const text2 = buildOrderText(order);
   const subject = order.status === "paid" ? `\u2705 Pagamento confirmado \u20AC${order.totalEur.toFixed(2)} \u2014 Chocolates Dom Jos\xE9` : `\u{1F6D2} Nova encomenda \u20AC${order.totalEur.toFixed(2)} \u2014 Chocolates Dom Jos\xE9`;
@@ -49516,6 +49596,190 @@ async function notifyOrder(order) {
     sendEmail(subject, text2, html),
     sendTelegram(text2)
   ]);
+}
+var GREAT_TASTE_QUOTE = "A fun little product with a complex spiced aroma and fascinating appearance. On the tongue the spices remain and are well defined if a little more gentle than had been expected. The texture of the pear remains excellent, providing for a satisfying bite.";
+var CART_RECOVERY_COPY = {
+  PT: {
+    reminder: {
+      subject: "Ainda tem um carrinho \xE0 sua espera \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Ol\xE1 ${n || ""},`.trim(),
+      intro: "Repar\xE1mos que come\xE7ou uma encomenda na nossa loja mas n\xE3o chegou a concluir o pagamento. Ficou tudo guardado, se quiser terminar:",
+      itemsTitle: "\u{1F6CD} O que tinha no carrinho",
+      totalLabel: "Total",
+      cta: "Terminar a minha encomenda",
+      signature: "Com os melhores cumprimentos,<br/>Chocolates Dom Jos\xE9"
+    },
+    proof: {
+      subject: "Um pr\xE9mio Great Taste pode ajudar a decidir \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Ol\xE1 ${n || ""},`.trim(),
+      intro: "A sua encomenda continua guardada. Entretanto, talvez isto ajude a decidir: as nossas Perinhas B\xEAbedas receberam 1 Estrela nos Great Taste Awards 2026, um dos pr\xE9mios mais respeitados do mundo gourmet.",
+      awardLine: "\u{1F3C5} Great Taste 2026 \xB7 1 Estrela",
+      quoteLabel: "O que disseram os jurados:",
+      itemsTitle: "\u{1F6CD} O que tinha no carrinho",
+      totalLabel: "Total",
+      cta: "Terminar a minha encomenda",
+      signature: "Com os melhores cumprimentos,<br/>Chocolates Dom Jos\xE9"
+    },
+    deadline: {
+      subject: "\xDAltimo prazo para chegar antes do Natal \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Ol\xE1 ${n || ""},`.trim(),
+      intro: "A sua encomenda ainda est\xE1 guardada, mas o prazo para garantir a entrega antes do Natal est\xE1 a aproximar-se.",
+      deadlineLine: (date2) => `\u{1F4C5} Para chegar antes do Natal, a encomenda precisa de ser feita at\xE9 ${date2}.`,
+      itemsTitle: "\u{1F6CD} O que tinha no carrinho",
+      totalLabel: "Total",
+      cta: "Terminar a minha encomenda",
+      signature: "Com os melhores cumprimentos,<br/>Chocolates Dom Jos\xE9"
+    }
+  },
+  EN: {
+    reminder: {
+      subject: "You still have a cart waiting \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hello ${n || ""},`.trim(),
+      intro: "We noticed you started an order on our site but didn't finish checking out. Everything's still saved if you'd like to complete it:",
+      itemsTitle: "\u{1F6CD} What was in your cart",
+      totalLabel: "Total",
+      cta: "Finish my order",
+      signature: "Kind regards,<br/>Chocolates Dom Jos\xE9"
+    },
+    proof: {
+      subject: "A Great Taste award might help you decide \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hello ${n || ""},`.trim(),
+      intro: "Your order is still saved. In the meantime, this might help: our Perinhas B\xEAbedas (Drunken Pears) won 1 Star at the Great Taste Awards 2026, one of the most respected awards in the gourmet food world.",
+      awardLine: "\u{1F3C5} Great Taste 2026 \xB7 1 Star",
+      quoteLabel: "What the judges said:",
+      itemsTitle: "\u{1F6CD} What was in your cart",
+      totalLabel: "Total",
+      cta: "Finish my order",
+      signature: "Kind regards,<br/>Chocolates Dom Jos\xE9"
+    },
+    deadline: {
+      subject: "Last chance to arrive before Christmas \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hello ${n || ""},`.trim(),
+      intro: "Your order is still saved, but the deadline to guarantee delivery before Christmas is approaching.",
+      deadlineLine: (date2) => `\u{1F4C5} To arrive before Christmas, the order needs to be placed by ${date2}.`,
+      itemsTitle: "\u{1F6CD} What was in your cart",
+      totalLabel: "Total",
+      cta: "Finish my order",
+      signature: "Kind regards,<br/>Chocolates Dom Jos\xE9"
+    }
+  },
+  DE: {
+    reminder: {
+      subject: "Ihr Warenkorb wartet noch \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "Uns ist aufgefallen, dass Sie eine Bestellung begonnen, aber den Bezahlvorgang nicht abgeschlossen haben. Alles ist noch gespeichert, falls Sie sie abschlie\xDFen m\xF6chten:",
+      itemsTitle: "\u{1F6CD} Ihr Warenkorb",
+      totalLabel: "Gesamt",
+      cta: "Bestellung abschlie\xDFen",
+      signature: "Mit freundlichen Gr\xFC\xDFen,<br/>Chocolates Dom Jos\xE9"
+    },
+    proof: {
+      subject: "Eine Great-Taste-Auszeichnung k\xF6nnte Ihnen helfen \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "Ihre Bestellung ist noch gespeichert. Vielleicht hilft das bei der Entscheidung: Unsere Perinhas B\xEAbedas (betrunkene Birnen) gewannen 1 Stern bei den Great Taste Awards 2026, einer der angesehensten Auszeichnungen der Gourmet-Welt.",
+      awardLine: "\u{1F3C5} Great Taste 2026 \xB7 1 Stern",
+      quoteLabel: "Das sagten die Juroren:",
+      itemsTitle: "\u{1F6CD} Ihr Warenkorb",
+      totalLabel: "Gesamt",
+      cta: "Bestellung abschlie\xDFen",
+      signature: "Mit freundlichen Gr\xFC\xDFen,<br/>Chocolates Dom Jos\xE9"
+    },
+    deadline: {
+      subject: "Letzte Chance vor Weihnachten \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "Ihre Bestellung ist noch gespeichert, aber die Frist f\xFCr eine Lieferung vor Weihnachten r\xFCckt n\xE4her.",
+      deadlineLine: (date2) => `\u{1F4C5} Damit die Bestellung noch vor Weihnachten ankommt, muss sie bis zum ${date2} aufgegeben werden.`,
+      itemsTitle: "\u{1F6CD} Ihr Warenkorb",
+      totalLabel: "Gesamt",
+      cta: "Bestellung abschlie\xDFen",
+      signature: "Mit freundlichen Gr\xFC\xDFen,<br/>Chocolates Dom Jos\xE9"
+    }
+  },
+  NL: {
+    reminder: {
+      subject: "Uw winkelmandje wacht nog op u \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "We merkten dat u een bestelling begon op onze site, maar het afrekenen niet hebt afgerond. Alles is nog opgeslagen als u het wilt afronden:",
+      itemsTitle: "\u{1F6CD} Wat er in uw mandje zat",
+      totalLabel: "Totaal",
+      cta: "Bestelling afronden",
+      signature: "Met vriendelijke groet,<br/>Chocolates Dom Jos\xE9"
+    },
+    proof: {
+      subject: "Een Great Taste-onderscheiding kan u helpen beslissen \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "Uw bestelling is nog opgeslagen. Misschien helpt dit bij uw beslissing: onze Perinhas B\xEAbedas (dronken peren) wonnen 1 Ster bij de Great Taste Awards 2026, een van de meest gerespecteerde onderscheidingen in de gastronomische wereld.",
+      awardLine: "\u{1F3C5} Great Taste 2026 \xB7 1 Ster",
+      quoteLabel: "Wat de jury zei:",
+      itemsTitle: "\u{1F6CD} Wat er in uw mandje zat",
+      totalLabel: "Totaal",
+      cta: "Bestelling afronden",
+      signature: "Met vriendelijke groet,<br/>Chocolates Dom Jos\xE9"
+    },
+    deadline: {
+      subject: "Laatste kans om voor Kerstmis te ontvangen \u2014 Chocolates Dom Jos\xE9",
+      greeting: (n) => `Hallo ${n || ""},`.trim(),
+      intro: "Uw bestelling is nog opgeslagen, maar de deadline om levering voor Kerstmis te garanderen komt dichterbij.",
+      deadlineLine: (date2) => `\u{1F4C5} Om voor Kerstmis te ontvangen, moet de bestelling uiterlijk op ${date2} geplaatst worden.`,
+      itemsTitle: "\u{1F6CD} Wat er in uw mandje zat",
+      totalLabel: "Totaal",
+      cta: "Bestelling afronden",
+      signature: "Met vriendelijke groet,<br/>Chocolates Dom Jos\xE9"
+    }
+  }
+};
+function buildCartRecoveryHtml(order, copy, deadlineDateLabel) {
+  const itemsRows = order.items.map(
+    (i) => `<tr><td style="padding:6px 12px;border-bottom:1px solid #eee">${i.quantity}\xD7 ${escapeHtml(i.name)}</td><td style="padding:6px 12px;border-bottom:1px solid #eee;text-align:right">\u20AC${(i.unitPriceEur * i.quantity).toFixed(2)}</td></tr>`
+  ).join("");
+  return `
+  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#333">
+    <h2 style="background:#5a2a0a;color:#fff;padding:14px;margin:0;border-radius:6px 6px 0 0">\u{1F36B} Chocolates Dom Jos\xE9</h2>
+    <div style="border:1px solid #ddd;border-top:0;padding:18px;border-radius:0 0 6px 6px">
+      <p style="font-size:16px">${copy.greeting(escapeHtml(order.customerName || ""))}</p>
+      <p>${copy.intro}</p>
+
+      ${copy.awardLine ? `<div style="background:#fff8ef;border:1px solid #f0d9b5;padding:12px;border-radius:6px;margin:14px 0">
+               <p style="margin:0 0 6px 0;font-weight:bold;color:#5a2a0a">${copy.awardLine}</p>
+               ${copy.quoteLabel ? `<p style="margin:0 0 4px 0;font-size:13px;color:#666">${copy.quoteLabel}</p>` : ""}
+               <p style="margin:0;font-style:italic">"${escapeHtml(GREAT_TASTE_QUOTE)}"</p>
+             </div>` : ""}
+
+      ${copy.deadlineLine && deadlineDateLabel ? `<p style="background:#fdeeee;border:1px solid #f3c6c6;padding:12px;border-radius:6px;font-weight:bold;color:#a33">${copy.deadlineLine(deadlineDateLabel)}</p>` : ""}
+
+      <h4 style="margin-bottom:4px;margin-top:18px">${copy.itemsTitle}</h4>
+      <table style="width:100%;border-collapse:collapse">${itemsRows}</table>
+      <p style="margin-top:14px;font-size:18px"><strong>${copy.totalLabel}: \u20AC${order.totalEur.toFixed(2)}</strong></p>
+
+      <p style="margin-top:22px">
+        <a href="https://chocolatesdomjose.com" style="display:inline-block;background:#5a2a0a;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">${copy.cta}</a>
+      </p>
+
+      <p style="margin-top:24px;color:#555;font-size:13px">
+        ${copy.signature}<br/>
+        <a href="https://chocolatesdomjose.com" style="color:#5a2a0a">chocolatesdomjose.com</a>
+      </p>
+    </div>
+  </div>`;
+}
+async function sendCartRecoveryEmail(order, stage, deadlineDateLabel) {
+  const cfg = buildTransport();
+  if (!cfg) {
+    console.warn("No SMTP/Gmail credentials configured \u2014 skipping cart recovery email");
+    return false;
+  }
+  if (!order.customerEmail) return false;
+  const lang = order.lang ?? "PT";
+  const copy = (CART_RECOVERY_COPY[lang] ?? CART_RECOVERY_COPY.PT)[stage];
+  const html = buildCartRecoveryHtml(order, copy, deadlineDateLabel);
+  await cfg.transporter.sendMail({
+    from: cfg.from,
+    to: order.customerEmail,
+    subject: copy.subject,
+    html
+  });
+  console.log(`Cart recovery email (${stage}/${lang}) sent to ${order.customerEmail}`);
+  return true;
 }
 
 // ../../node_modules/.pnpm/pg@8.20.0/node_modules/pg/esm/index.mjs
@@ -56532,6 +56796,17 @@ async function getPendingOrder(orderKey) {
   }
   return row.data;
 }
+async function listPendingOrders() {
+  const rows = await db.select().from(pendingOrdersTable);
+  return rows.map((row) => ({
+    orderKey: row.orderKey,
+    data: row.data,
+    createdAt: row.createdAt
+  }));
+}
+async function updatePendingOrderData(orderKey, data) {
+  await db.update(pendingOrdersTable).set({ data }).where(eq(pendingOrdersTable.orderKey, orderKey));
+}
 async function deletePendingOrder(orderKey) {
   await db.delete(pendingOrdersTable).where(eq(pendingOrdersTable.orderKey, orderKey));
 }
@@ -56600,6 +56875,50 @@ function rateLimit(opts) {
   };
 }
 
+// src/lib/validate.ts
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// src/lib/discountCodes.ts
+var DISCOUNT_CODES = {
+  // Joana Fialho (Instagram) — Christmas 2026 collaboration.
+  JOANA10: { percent: 10, minSubtotalCents: 3500, validUntil: "2026-12-24T23:59:59Z" }
+};
+function normaliseCode(raw) {
+  return String(raw ?? "").trim().toUpperCase().replace(/\s+/g, "").slice(0, 32);
+}
+function lookupCode(raw, now = /* @__PURE__ */ new Date()) {
+  const code = normaliseCode(raw);
+  const rule = code ? DISCOUNT_CODES[code] : void 0;
+  if (!rule) return { ok: false, reason: "discount_invalid" };
+  const t = now.getTime();
+  if (rule.validFrom && t < Date.parse(rule.validFrom)) return { ok: false, reason: "discount_invalid" };
+  if (t > Date.parse(rule.validUntil)) return { ok: false, reason: "discount_expired" };
+  return { ok: true, code, rule };
+}
+function evaluateCode(raw, subtotalCents, now = /* @__PURE__ */ new Date()) {
+  const found = lookupCode(raw, now);
+  if (!found.ok) return found;
+  const { code, rule } = found;
+  if (subtotalCents < rule.minSubtotalCents) {
+    return { ok: false, reason: "discount_min_order", minSubtotalCents: rule.minSubtotalCents };
+  }
+  const discountCents = Math.round(subtotalCents * rule.percent / 100);
+  return { ok: true, code, percent: rule.percent, discountCents };
+}
+function itemsForDisplay(items, discount) {
+  const lines = items.map((i) => ({ name: i.name, quantity: i.quantity, unitPriceEur: i.unitPriceEur }));
+  if (discount && discount.amountEur > 0) {
+    lines.push({
+      name: `Desconto ${discount.code} (-${discount.percent}%)`,
+      quantity: 1,
+      unitPriceEur: -discount.amountEur
+    });
+  }
+  return lines;
+}
+
 // src/routes/checkout.ts
 var VALID_LANGS = ["PT", "EN", "DE", "NL"];
 var checkoutRouter = (0, import_express2.Router)();
@@ -56610,14 +56929,18 @@ var checkoutLimiter = rateLimit({
   windowMs: 10 * 60 * 1e3
 });
 var PRODUCTS = {
-  trufas_artesanais: { name: "Trufas Artesanais", price: 1500, weightGrams: 300 },
-  trufas_laranja: { name: "Trufas de Laranja", price: 1500, weightGrams: 300 },
-  trufas_chocolate_77: { name: "Trufas de Chocolate 77%", price: 1500, weightGrams: 300 },
-  peras_bebedas: { name: "P\xEAras Bebedas", price: 700, weightGrams: 600 },
-  dom_piri_piri: { name: "Dom Piri Piri", price: 700, weightGrams: 200 },
-  // Cabazes vary by contents; billed at the 2kg cap (heaviest offered) so
-  // shipping is never undercharged.
-  cabazes: { name: "Cabazes", price: 3e3, weightGrams: 2e3 }
+  trufa_lima: { name: "Trufas de Lima", price: 1450, weightGrams: 200 },
+  trufas_caramelo_salgado: { name: "Trufas de Caramelo Salgado", price: 1450, weightGrams: 200 },
+  trufas_laranja: { name: "Trufas de Laranja", price: 1450, weightGrams: 200 },
+  trufas_chocolate_77: { name: "Trufas de Chocolate 77%", price: 1450, weightGrams: 200 },
+  trufas_benfica: { name: "Trufas Dom Jos\xE9 \u2014 Edi\xE7\xE3o Benfica", price: 1450, weightGrams: 200 },
+  peras_bebedas: { name: "P\xEAras Bebedas", price: 890, weightGrams: 600 },
+  dom_piri_piri: { name: "Dom Piri Piri", price: 580, weightGrams: 200 },
+  // Hamper weights are estimates (nuts bag + jar/tin/bottle components) pending
+  // an actual weigh-in of the packed boxes — verify and correct if off.
+  cabaz_natal_mini: { name: "Cabaz Natal Mini", price: 1250, weightGrams: 800 },
+  cabaz_natal_classico: { name: "Cabaz Natal Cl\xE1ssico", price: 1700, weightGrams: 1e3 },
+  cabaz_natal_premium: { name: "Cabaz Natal Premium", price: 3500, weightGrams: 1300 }
 };
 var PT_SHIPPING_TIERS = [
   { maxGrams: 1e3, cents: 475 },
@@ -56660,9 +56983,27 @@ function calculateShippingCents(totalWeightGrams, subtotalCents, country) {
   }
   return tierLookup(totalWeightGrams, INTL_SHIPPING_TIERS, INTL_SHIPPING_ADIC_CENTS_PER_KG);
 }
+var discountLimiter = rateLimit({
+  bucket: "discount",
+  perIp: 30,
+  global: 600,
+  windowMs: 10 * 60 * 1e3
+});
+checkoutRouter.post("/discount-code", discountLimiter, (req, res) => {
+  const found = lookupCode(req.body?.code);
+  if (!found.ok) {
+    res.status(404).json({ error: found.reason });
+    return;
+  }
+  res.json({
+    code: found.code,
+    percent: found.rule.percent,
+    minSubtotalCents: found.rule.minSubtotalCents
+  });
+});
 checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
   try {
-    const { items, customer, shipping, lang: rawLang } = req.body;
+    const { items, customer, shipping, lang: rawLang, discountCode } = req.body;
     const lang = VALID_LANGS.includes((rawLang ?? "").toUpperCase()) ? rawLang.toUpperCase() : "PT";
     if (!items?.length) {
       res.status(400).json({ error: "No items in cart" });
@@ -56680,6 +57021,30 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       res.status(400).json({ error: "Invalid quantity: must be a whole number between 1 and 100" });
       return;
     }
+    const cleanCustomer = {
+      name: (customer?.name ?? "").trim().slice(0, 200),
+      email: (customer?.email ?? "").trim().slice(0, 200),
+      phone: (customer?.phone ?? "").trim().slice(0, 40),
+      nif: customer?.nif?.trim().slice(0, 40)
+    };
+    const cleanShipping = {
+      address: (shipping?.address ?? "").trim().slice(0, 500),
+      postcode: (shipping?.postcode ?? "").trim().slice(0, 20),
+      city: (shipping?.city ?? "").trim().slice(0, 200),
+      country: (shipping?.country ?? "Portugal").trim().slice(0, 100) || "Portugal"
+    };
+    if (!cleanCustomer.name || !cleanCustomer.email || !cleanCustomer.phone) {
+      res.status(400).json({ error: "missing_customer_fields" });
+      return;
+    }
+    if (!isValidEmail(cleanCustomer.email)) {
+      res.status(400).json({ error: "invalid_email" });
+      return;
+    }
+    if (!cleanShipping.address || !cleanShipping.postcode || !cleanShipping.city) {
+      res.status(400).json({ error: "missing_shipping_fields" });
+      return;
+    }
     const subtotalCents = validItems.reduce(
       (sum, i) => sum + PRODUCTS[i.id].price * i.quantity,
       0
@@ -56688,17 +57053,29 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       (sum, i) => sum + PRODUCTS[i.id].weightGrams * i.quantity,
       0
     );
-    const shippingCents = calculateShippingCents(totalWeightGrams, subtotalCents, shipping?.country);
-    const amountCents = subtotalCents + shippingCents;
+    const shippingCents = calculateShippingCents(totalWeightGrams, subtotalCents, cleanShipping.country);
+    let discount;
+    let discountCents = 0;
+    if (typeof discountCode === "string" && discountCode.trim()) {
+      const evaluated = evaluateCode(discountCode, subtotalCents);
+      if (!evaluated.ok) {
+        res.status(400).json({ error: evaluated.reason, minSubtotalCents: evaluated.minSubtotalCents });
+        return;
+      }
+      discountCents = evaluated.discountCents;
+      discount = { code: evaluated.code, percent: evaluated.percent, amountEur: discountCents / 100 };
+    }
+    const amountCents = subtotalCents - discountCents + shippingCents;
     const { manifest, orderKey } = await createEasyPayCheckout({
       amountCents,
-      customer
+      customer: cleanCustomer
     });
     const itemsForStore = validItems.map((i) => ({
       reference: i.id,
       name: PRODUCTS[i.id].name,
       quantity: i.quantity,
-      unitPriceEur: PRODUCTS[i.id].price / 100
+      unitPriceEur: PRODUCTS[i.id].price / 100,
+      ...discount ? { discountPercent: discount.percent } : {}
     }));
     if (shippingCents > 0) {
       itemsForStore.push({
@@ -56709,36 +57086,23 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       });
     }
     await setPendingOrder(orderKey, {
-      customer: {
-        name: customer?.name ?? "",
-        email: customer?.email ?? "",
-        phone: customer?.phone ?? "",
-        nif: customer?.nif
-      },
-      shipping: {
-        address: shipping?.address ?? "",
-        postcode: shipping?.postcode ?? "",
-        city: shipping?.city ?? "",
-        country: shipping?.country ?? "Portugal"
-      },
+      customer: cleanCustomer,
+      shipping: cleanShipping,
       items: itemsForStore,
       totalEur: amountCents / 100,
-      lang
+      lang,
+      ...discount ? { discount } : {}
     });
     notifyOrder({
-      customerName: customer?.name ?? "",
-      customerEmail: customer?.email ?? "",
-      customerPhone: customer?.phone ?? "",
-      customerNif: customer?.nif ?? "",
-      shippingAddress: shipping?.address ?? "",
-      shippingPostcode: shipping?.postcode ?? "",
-      shippingCity: shipping?.city ?? "",
-      shippingCountry: shipping?.country ?? "Portugal",
-      items: itemsForStore.map((i) => ({
-        name: i.name,
-        quantity: i.quantity,
-        unitPriceEur: i.unitPriceEur
-      })),
+      customerName: cleanCustomer.name,
+      customerEmail: cleanCustomer.email,
+      customerPhone: cleanCustomer.phone,
+      customerNif: cleanCustomer.nif ?? "",
+      shippingAddress: cleanShipping.address,
+      shippingPostcode: cleanShipping.postcode,
+      shippingCity: cleanShipping.city,
+      shippingCountry: cleanShipping.country,
+      items: itemsForDisplay(itemsForStore, discount),
       totalEur: amountCents / 100,
       status: "pending",
       lang
@@ -57086,7 +57450,7 @@ async function issueInvoiceReceipt(order) {
         summary: i.name,
         qty: i.quantity,
         price: Number(priceExcl.toFixed(4)),
-        discount: 0,
+        discount: i.discountPercent ?? 0,
         order: idx + 1,
         taxes: [
           { tax_id: setup.tax_id_23, value: 23, order: 1, cumulative: 0 }
@@ -57116,24 +57480,20 @@ async function issueInvoiceReceipt(order) {
     status: 1
   });
   const documentNumber = inv?.entity_document_number ?? inv?.document_set_name ?? String(inv?.document_id ?? "");
-  let emailedTo;
-  if (order.customer.email) {
-    try {
-      await moloniCall("documents/sendEmailDocumentToCustomer", {
-        company_id,
-        document_id: inv.document_id,
-        email: order.customer.email,
-        msg: "Em anexo encontra a sua fatura-recibo.\n\nObrigado pela sua encomenda!\n\nChocolates Dom Jos\xE9\nhttps://chocolatesdomjose.com"
-      });
-      emailedTo = order.customer.email;
-    } catch (e) {
-      console.error("Moloni sendEmailDocumentToCustomer (non-fatal):", e);
-    }
+  let pdfUrl;
+  try {
+    const pdfRes = await moloniCall("documents/getPDFLink", {
+      company_id,
+      document_id: inv.document_id
+    });
+    pdfUrl = pdfRes?.url;
+  } catch (e) {
+    console.error("Moloni getPDFLink error (non-fatal):", e);
   }
   return {
     document_id: inv.document_id,
     document_number: documentNumber,
-    emailedTo
+    pdfUrl
   };
 }
 
@@ -57200,7 +57560,21 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
             paymentMethodLabel: methodLabel,
             paymentRef: paymentId
           });
-          faturaLine = `\u{1F4C4} Fatura-Recibo: ${result.document_number || result.document_id}` + (result.emailedTo ? ` (enviada para ${result.emailedTo})` : ` (N\xC3O enviada por email \u2014 verifique Moloni)`) + `
+          let invoiceEmailed = false;
+          if (result.pdfUrl && stored.customer.email) {
+            try {
+              invoiceEmailed = await sendInvoiceEmail({
+                customerEmail: stored.customer.email,
+                customerName: stored.customer.name,
+                documentNumber: result.document_number || String(result.document_id),
+                pdfUrl: result.pdfUrl,
+                lang: stored.lang
+              });
+            } catch (mailErr) {
+              req.log.error({ err: mailErr?.message }, "Invoice email error");
+            }
+          }
+          faturaLine = `\u{1F4C4} Fatura-Recibo: ${result.document_number || result.document_id}` + (invoiceEmailed ? ` (enviada para ${stored.customer.email})` : ` (N\xC3O enviada por email \u2014 verifique Moloni)`) + `
 `;
           await deletePendingOrder(orderKey);
         } catch (e) {
@@ -57240,11 +57614,7 @@ Pode preparar a encomenda. Verifique a morada de envio na encomenda original.`;
           shippingPostcode: stored.shipping.postcode,
           shippingCity: stored.shipping.city,
           shippingCountry: stored.shipping.country,
-          items: stored.items.map((i) => ({
-            name: i.name,
-            quantity: i.quantity,
-            unitPriceEur: i.unitPriceEur
-          })),
+          items: itemsForDisplay(stored.items, stored.discount),
           totalEur: stored.totalEur,
           paymentId,
           status: "paid",
@@ -57273,12 +57643,35 @@ var contactLimiter = rateLimit({
   global: 60,
   windowMs: 10 * 60 * 1e3
 });
-function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+async function verifyTurnstile(token, remoteIp) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) {
+    return false;
+  }
+  try {
+    const body = new URLSearchParams();
+    body.set("secret", secret);
+    body.set("response", token);
+    if (remoteIp) body.set("remoteip", remoteIp);
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data.success === true;
+  } catch {
+    return false;
+  }
 }
 contactRouter.post("/contact", contactLimiter, async (req, res) => {
   try {
-    const { name, email, subject, message, lang: rawLang } = req.body;
+    const { name, email, subject, message, lang: rawLang, website, turnstileToken } = req.body;
+    if (typeof website === "string" && website.trim().length > 0) {
+      res.json({ ok: true });
+      return;
+    }
     const cleanName = (name ?? "").trim();
     const cleanEmail = (email ?? "").trim();
     const cleanSubject = (subject ?? "").trim();
@@ -57293,6 +57686,12 @@ contactRouter.post("/contact", contactLimiter, async (req, res) => {
     }
     if (cleanMessage.length > 5e3) {
       res.status(400).json({ error: "message_too_long" });
+      return;
+    }
+    const remoteIp = req.ip;
+    const captchaOk = await verifyTurnstile(typeof turnstileToken === "string" ? turnstileToken : "", remoteIp);
+    if (!captchaOk) {
+      res.status(400).json({ error: "captcha_failed" });
       return;
     }
     const lang = typeof rawLang === "string" && VALID_LANGS2.includes(rawLang) ? rawLang : "PT";
@@ -57349,13 +57748,119 @@ ${cleanMessage}
 });
 var contact_default = contactRouter;
 
-// src/routes/index.ts
+// src/routes/cron.ts
+var import_express5 = __toESM(require_express2(), 1);
+
+// src/lib/cartRecovery.ts
+var REMINDER_HOURS = 3;
+var PROOF_HOURS = 24;
+var DEADLINE_HOURS = 72;
+var PRUNE_AFTER_DAYS = 10;
+var PT_CHRISTMAS_CUTOFF = /* @__PURE__ */ new Date("2026-12-18T23:59:59Z");
+var INTL_CHRISTMAS_CUTOFF = /* @__PURE__ */ new Date("2026-12-12T23:59:59Z");
+function isPortugal2(country) {
+  const c = (country ?? "").trim().toLowerCase();
+  return c === "" || c === "portugal" || c === "pt";
+}
+var MONTHS = {
+  PT: ["janeiro", "fevereiro", "mar\xE7o", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  EN: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  DE: ["Januar", "Februar", "M\xE4rz", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+  NL: ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"]
+};
+function formatDeadlineLabel(date2, lang) {
+  const day = date2.getUTCDate();
+  const month = MONTHS[lang][date2.getUTCMonth()];
+  if (lang === "DE") return `${day}. ${month}`;
+  if (lang === "EN") return `${month} ${day}`;
+  if (lang === "NL") return `${day} ${month}`;
+  return `${day} de ${month}`;
+}
+function deadlineLabelFor(country, lang) {
+  const date2 = isPortugal2(country) ? PT_CHRISTMAS_CUTOFF : INTL_CHRISTMAS_CUTOFF;
+  return { date: date2, label: formatDeadlineLabel(date2, lang) };
+}
+async function runCartRecovery() {
+  const summary = {
+    checked: 0,
+    sent: { reminder: 0, proof: 0, deadline: 0 },
+    pruned: 0
+  };
+  const orders = await listPendingOrders();
+  for (const { orderKey, data, createdAt } of orders) {
+    summary.checked++;
+    const hoursElapsed = (Date.now() - createdAt.getTime()) / (60 * 60 * 1e3);
+    const daysElapsed = hoursElapsed / 24;
+    if (daysElapsed > PRUNE_AFTER_DAYS) {
+      await deletePendingOrder(orderKey);
+      summary.pruned++;
+      continue;
+    }
+    const sent = data.remindersSent ?? [];
+    const recoveryOrder = {
+      customerName: data.customer.name,
+      customerEmail: data.customer.email,
+      items: itemsForDisplay(data.items, data.discount),
+      totalEur: data.totalEur,
+      lang: data.lang
+    };
+    let stage;
+    let deadlineDateLabel;
+    if (!sent.includes("reminder") && hoursElapsed >= REMINDER_HOURS) {
+      stage = "reminder";
+    } else if (sent.includes("reminder") && !sent.includes("proof") && hoursElapsed >= PROOF_HOURS) {
+      stage = "proof";
+    } else if (sent.includes("proof") && !sent.includes("deadline") && hoursElapsed >= DEADLINE_HOURS) {
+      const { date: date2, label } = deadlineLabelFor(data.shipping.country, data.lang);
+      if (Date.now() <= date2.getTime()) {
+        stage = "deadline";
+        deadlineDateLabel = label;
+      } else {
+        await updatePendingOrderData(orderKey, { ...data, remindersSent: [...sent, "deadline"] });
+      }
+    }
+    if (!stage) continue;
+    try {
+      const ok = await sendCartRecoveryEmail(recoveryOrder, stage, deadlineDateLabel);
+      if (ok) {
+        await updatePendingOrderData(orderKey, { ...data, remindersSent: [...sent, stage] });
+        summary.sent[stage]++;
+      }
+    } catch (e) {
+      console.error(`Cart recovery (${stage}) failed for ${orderKey}:`, e);
+    }
+  }
+  return summary;
+}
+
+// src/routes/cron.ts
 var router2 = (0, import_express5.Router)();
-router2.use(health_default);
-router2.use(checkout_default);
-router2.use(webhook_default);
-router2.use(contact_default);
-var routes_default = router2;
+router2.get("/cron/cart-recovery", async (req, res) => {
+  const expected = process.env.CRON_SECRET;
+  const auth = req.headers.authorization;
+  if (!expected || auth !== `Bearer ${expected}`) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  try {
+    const summary = await runCartRecovery();
+    req.log.info({ summary }, "Cart recovery cron run complete");
+    res.json({ ok: true, summary });
+  } catch (err) {
+    req.log.error({ err: err?.message }, "Cart recovery cron error");
+    res.status(500).json({ error: err?.message ?? "Cart recovery failed" });
+  }
+});
+var cron_default = router2;
+
+// src/routes/index.ts
+var router3 = (0, import_express6.Router)();
+router3.use(health_default);
+router3.use(checkout_default);
+router3.use(webhook_default);
+router3.use(contact_default);
+router3.use(cron_default);
+var routes_default = router3;
 
 // src/lib/logger.ts
 var import_pino = __toESM(require_pino(), 1);
@@ -57376,7 +57881,7 @@ var logger = (0, import_pino.default)({
 });
 
 // src/app.ts
-var app = (0, import_express6.default)();
+var app = (0, import_express7.default)();
 app.set("trust proxy", 1);
 app.use(
   (0, import_pino_http.default)({
@@ -57398,8 +57903,8 @@ app.use(
   })
 );
 app.use((0, import_cors.default)());
-app.use(import_express6.default.json());
-app.use(import_express6.default.urlencoded({ extended: true }));
+app.use(import_express7.default.json());
+app.use(import_express7.default.urlencoded({ extended: true }));
 app.use("/api", routes_default);
 var app_default = app;
 export {

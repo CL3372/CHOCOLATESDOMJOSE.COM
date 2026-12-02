@@ -6,6 +6,9 @@ export type StoredOrderItem = {
   name: string;
   quantity: number;
   unitPriceEur: number;
+  // Percent off this line (from a discount code). Product lines only — the
+  // shipping line never carries a discount.
+  discountPercent?: number;
 };
 
 export type Lang = "PT" | "EN" | "DE" | "NL";
@@ -26,6 +29,8 @@ export type StoredOrder = {
   items: StoredOrderItem[];
    totalEur: number;
   lang: Lang;
+  // Discount code applied at checkout (totalEur already includes it).
+  discount?: { code: string; percent: number; amountEur: number };
   // Which abandoned-checkout recovery emails have already gone out for this
   // order, so the daily cron never sends the same stage twice.
   remindersSent?: ("reminder" | "proof" | "deadline")[];

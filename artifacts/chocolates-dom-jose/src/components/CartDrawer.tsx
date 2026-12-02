@@ -41,6 +41,14 @@ const labels: Record<
     shippingCost: string;
     shippingFree: string;
     total: string;
+    discountTitle: string;
+    discountPlaceholder: string;
+    discountApply: string;
+    discountLine: string;
+    discountRemove: string;
+    discountInvalid: string;
+    discountExpired: string;
+    discountMin: (min: string) => string;
   }
 > = {
   PT: {
@@ -71,6 +79,14 @@ const labels: Record<
     shippingCost: "Portes de envio",
     shippingFree: "Grátis",
     total: "Total",
+    discountTitle: "Código de desconto",
+    discountPlaceholder: "Introduza o código",
+    discountApply: "Aplicar",
+    discountLine: "Desconto",
+    discountRemove: "Remover",
+    discountInvalid: "Código inválido.",
+    discountExpired: "Este código já expirou.",
+    discountMin: (min) => `Este código é válido para encomendas a partir de €${min}.`,
   },
   EN: {
     title: "Your cart",
@@ -100,6 +116,14 @@ const labels: Record<
     shippingCost: "Shipping",
     shippingFree: "Free",
     total: "Total",
+    discountTitle: "Discount code",
+    discountPlaceholder: "Enter your code",
+    discountApply: "Apply",
+    discountLine: "Discount",
+    discountRemove: "Remove",
+    discountInvalid: "Invalid code.",
+    discountExpired: "This code has expired.",
+    discountMin: (min) => `This code is valid for orders of €${min} or more.`,
   },
   DE: {
     title: "Ihr Warenkorb",
@@ -129,6 +153,14 @@ const labels: Record<
     shippingCost: "Versand",
     shippingFree: "Kostenlos",
     total: "Gesamt",
+    discountTitle: "Rabattcode",
+    discountPlaceholder: "Code eingeben",
+    discountApply: "Anwenden",
+    discountLine: "Rabatt",
+    discountRemove: "Entfernen",
+    discountInvalid: "Ungültiger Code.",
+    discountExpired: "Dieser Code ist abgelaufen.",
+    discountMin: (min) => `Dieser Code gilt ab einem Bestellwert von €${min}.`,
   },
   NL: {
     title: "Uw winkelwagen",
@@ -158,6 +190,14 @@ const labels: Record<
     shippingCost: "Verzendkosten",
     shippingFree: "Gratis",
     total: "Totaal",
+    discountTitle: "Kortingscode",
+    discountPlaceholder: "Voer uw code in",
+    discountApply: "Toepassen",
+    discountLine: "Korting",
+    discountRemove: "Verwijderen",
+    discountInvalid: "Ongeldige code.",
+    discountExpired: "Deze code is verlopen.",
+    discountMin: (min) => `Deze code is geldig vanaf een bestelling van €${min}.`,
   },
 };
 
@@ -184,7 +224,62 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     total,
     country,
   );
-  const grandTotal = total + shippingCents;
+
+  // Discount code. The server re-checks everything at checkout; this is only
+  // the preview. A code can also arrive via the link (?code=JOANA10).
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState<{ code: string; percent: number; minSubtotalCents: number } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeLoading, setCodeLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("code");
+      if (fromUrl) localStorage.setItem("discount_code", fromUrl.trim().toUpperCase());
+      const saved = localStorage.getItem("discount_code");
+      if (saved) setCodeInput(saved);
+    } catch {
+      // ignore storage errors (e.g. private mode)
+    }
+  }, []);
+
+  const applyCode = async (raw: string) => {
+    const code = raw.trim().toUpperCase();
+    if (!code) return;
+    setCodeLoading(true);
+    setCodeError(null);
+    try {
+      const res = await fetch("/api/discount-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (res.ok && data.code) {
+        setAppliedCode({ code: data.code, percent: data.percent, minSubtotalCents: data.minSubtotalCents });
+        try { localStorage.setItem("discount_code", data.code); } catch { /* ignore */ }
+      } else {
+        setAppliedCode(null);
+        setCodeError(data.error === "discount_expired" ? l.discountExpired : l.discountInvalid);
+      }
+    } catch {
+      setCodeError(l.error);
+    } finally {
+      setCodeLoading(false);
+    }
+  };
+
+  const removeCode = () => {
+    setAppliedCode(null);
+    setCodeInput("");
+    setCodeError(null);
+    try { localStorage.removeItem("discount_code"); } catch { /* ignore */ }
+  };
+
+  const discountEligible = !!appliedCode && total >= appliedCode.minSubtotalCents;
+  const discountCents = discountEligible ? Math.round((total * appliedCode!.percent) / 100) : 0;
+  const grandTotal = total - discountCents + shippingCents;
+  const fmtMin = (cents: number) => (cents / 100).toFixed(2).replace(".", lang === "EN" ? "." : ",");
 
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -219,6 +314,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             country: country.trim() || undefined,
           },
           lang,
+          discountCode: discountEligible ? appliedCode!.code : undefined,
         }),
       });
       const data = await res.json();
@@ -227,7 +323,13 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
         setStep("payment");
         setLoading(false);
       } else {
-        setError(data.error ?? l.error);
+        const msg =
+          data.error === "discount_expired" ? l.discountExpired :
+          data.error === "discount_min_order" ? l.discountMin(fmtMin(data.minSubtotalCents ?? 0)) :
+          data.error === "discount_invalid" ? l.discountInvalid :
+          data.error ?? l.error;
+        if (typeof data.error === "string" && data.error.startsWith("discount_")) setAppliedCode(null);
+        setError(msg);
         setLoading(false);
       }
     } catch {
@@ -389,6 +491,12 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                   <span className="text-white/70">{l.subtotal}</span>
                   <span className="text-white/90">€{(total / 100).toFixed(2)}</span>
                 </div>
+                {discountCents > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-white/70">{l.discountLine} ({appliedCode!.code} −{appliedCode!.percent}%)</span>
+                    <span className="text-green-300">−€{(discountCents / 100).toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-white/70">{l.shippingCost}</span>
                   <span className="text-white/90">
@@ -514,10 +622,52 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             </div>
 
             <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 space-y-2 text-sm">
+              <label className="block text-xs text-white/50">{l.discountTitle}</label>
+              {appliedCode ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold text-green-300">✓ {appliedCode.code} (−{appliedCode.percent}%)</span>
+                  <button onClick={removeCode} className="text-xs text-white/50 underline hover:text-white">
+                    {l.discountRemove}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => { setCodeInput(e.target.value.toUpperCase()); setCodeError(null); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") applyCode(codeInput); }}
+                    maxLength={32}
+                    autoCapitalize="characters"
+                    className="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/10 px-4 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-yellow-400"
+                    placeholder={l.discountPlaceholder}
+                  />
+                  <button
+                    onClick={() => applyCode(codeInput)}
+                    disabled={codeLoading || !codeInput.trim()}
+                    className="rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/25 disabled:opacity-40"
+                  >
+                    {codeLoading ? "…" : l.discountApply}
+                  </button>
+                </div>
+              )}
+              {codeError && <p className="text-xs text-red-300">{codeError}</p>}
+              {appliedCode && !discountEligible && (
+                <p className="text-xs text-yellow-200">{l.discountMin(fmtMin(appliedCode.minSubtotalCents))}</p>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-white/60">{l.subtotal}</span>
                 <span className="text-white/90">€{(total / 100).toFixed(2)}</span>
               </div>
+              {discountCents > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-white/60">{l.discountLine} ({appliedCode!.code} −{appliedCode!.percent}%)</span>
+                  <span className="text-green-300">−€{(discountCents / 100).toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-white/60">{l.shippingCost}</span>
                 <span className="text-white/90">
