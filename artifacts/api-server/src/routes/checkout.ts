@@ -230,14 +230,24 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
     // Persist BEFORE returning the EasyPay URL so the order is durably stored
     // even if the webhook arrives within milliseconds (and on a different
     // server instance behind the load balancer).
-    await setPendingOrder(orderKey, {
-      customer: cleanCustomer,
-      shipping: cleanShipping,
-      items: itemsForStore,
-      totalEur: amountCents / 100,
-      lang,
-      ...(discount ? { discount } : {}),
-    });
+    // If the database is unavailable, don't block the sale: the customer can
+    // still pay, and the order details still reach the shop by email/Telegram
+    // below. Only the automatic invoice can't be matched later, so the
+    // notification says to issue it manually.
+    let stored = true;
+    try {
+      await setPendingOrder(orderKey, {
+        customer: cleanCustomer,
+        shipping: cleanShipping,
+        items: itemsForStore,
+        totalEur: amountCents / 100,
+        lang,
+        ...(discount ? { discount } : {}),
+      });
+    } catch (dbErr: any) {
+      stored = false;
+      req.log.error({ err: dbErr?.message, orderKey }, "Pending order not stored (database unavailable) — continuing checkout");
+    }
 
     notifyOrder({
       customerName: cleanCustomer.name,
@@ -252,12 +262,14 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       totalEur: amountCents / 100,
       status: "pending",
       lang,
+      ...(stored ? {} : { paymentId: `${orderKey} — ⚠️ base de dados indisponível: emita a fatura manualmente após o pagamento` }),
     }).catch((err: any) => req.log.error({ err: err?.message }, "Notify error (non-blocking)"));
 
     res.json({ manifest, orderKey });
   } catch (err: any) {
     req.log.error({ err: err?.message }, "EasyPay checkout error");
-    res.status(500).json({ error: err.message ?? "Checkout failed" });
+    // Never show internal error text (SQL, API responses) to customers.
+    res.status(500).json({ error: "Checkout failed" });
   }
 });
 

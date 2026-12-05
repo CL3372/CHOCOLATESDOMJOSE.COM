@@ -327,7 +327,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
           data.error === "discount_expired" ? l.discountExpired :
           data.error === "discount_min_order" ? l.discountMin(fmtMin(data.minSubtotalCents ?? 0)) :
           data.error === "discount_invalid" ? l.discountInvalid :
-          data.error ?? l.error;
+          l.error;
         if (typeof data.error === "string" && data.error.startsWith("discount_")) setAppliedCode(null);
         setError(msg);
         setLoading(false);

@@ -75,7 +75,14 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
     const paymentId = rawTransactionId;
 
     // Idempotency — if EasyPay re-delivers, don't double-issue or double-notify.
-    if (!(await tryReservePayment(paymentId))) {
+    // Database problems must never stop the payment notification going out.
+    let reserved = true;
+    try {
+      reserved = await tryReservePayment(paymentId);
+    } catch (dbErr: any) {
+      req.log.error({ err: dbErr?.message }, "Payment reservation failed (database unavailable) — continuing");
+    }
+    if (!reserved) {
       req.log.info({ paymentId }, "Webhook duplicate — ignoring");
       res.json({ received: true, deduped: true });
       return;
@@ -90,7 +97,12 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
     const amountStr = paidAmount.toFixed(2);
 
     let faturaLine = "";
-    const stored = orderKey ? await getPendingOrder(orderKey) : undefined;
+    let stored: Awaited<ReturnType<typeof getPendingOrder>> = undefined;
+    try {
+      stored = orderKey ? await getPendingOrder(orderKey) : undefined;
+    } catch (dbErr: any) {
+      req.log.error({ err: dbErr?.message }, "Pending order lookup failed (database unavailable)");
+    }
 
     if (stored) {
       // Reconcile EasyPay-confirmed paid amount vs stored cart total.
@@ -131,12 +143,12 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
               ? ` (enviada para ${stored.customer.email})`
               : ` (NÃO enviada por email — verifique Moloni)`) +
             `\n`;
-          await deletePendingOrder(orderKey);
+          await deletePendingOrder(orderKey).catch(() => {});
         } catch (e: any) {
           req.log.error({ err: e?.message }, "Moloni invoice error");
           faturaLine = `⚠️ ERRO ao emitir fatura no Moloni: ${e?.message ?? e}\n   → Emita manualmente em https://www.moloni.pt\n`;
           // Release reservation so a manual retry/EasyPay re-delivery can try again.
-          await releasePayment(paymentId);
+          await releasePayment(paymentId).catch(() => {});
         }
       }
     } else {

@@ -57085,14 +57085,20 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
         unitPriceEur: shippingCents / 100
       });
     }
-    await setPendingOrder(orderKey, {
-      customer: cleanCustomer,
-      shipping: cleanShipping,
-      items: itemsForStore,
-      totalEur: amountCents / 100,
-      lang,
-      ...discount ? { discount } : {}
-    });
+    let stored = true;
+    try {
+      await setPendingOrder(orderKey, {
+        customer: cleanCustomer,
+        shipping: cleanShipping,
+        items: itemsForStore,
+        totalEur: amountCents / 100,
+        lang,
+        ...discount ? { discount } : {}
+      });
+    } catch (dbErr) {
+      stored = false;
+      req.log.error({ err: dbErr?.message, orderKey }, "Pending order not stored (database unavailable) \u2014 continuing checkout");
+    }
     notifyOrder({
       customerName: cleanCustomer.name,
       customerEmail: cleanCustomer.email,
@@ -57105,12 +57111,13 @@ checkoutRouter.post("/checkout", checkoutLimiter, async (req, res) => {
       items: itemsForDisplay(itemsForStore, discount),
       totalEur: amountCents / 100,
       status: "pending",
-      lang
+      lang,
+      ...stored ? {} : { paymentId: `${orderKey} \u2014 \u26A0\uFE0F base de dados indispon\xEDvel: emita a fatura manualmente ap\xF3s o pagamento` }
     }).catch((err) => req.log.error({ err: err?.message }, "Notify error (non-blocking)"));
     res.json({ manifest, orderKey });
   } catch (err) {
     req.log.error({ err: err?.message }, "EasyPay checkout error");
-    res.status(500).json({ error: err.message ?? "Checkout failed" });
+    res.status(500).json({ error: "Checkout failed" });
   }
 });
 var checkout_default = checkoutRouter;
@@ -57535,7 +57542,13 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
     }
     const { orderKey, paidAmount, method } = txn;
     const paymentId = rawTransactionId;
-    if (!await tryReservePayment(paymentId)) {
+    let reserved = true;
+    try {
+      reserved = await tryReservePayment(paymentId);
+    } catch (dbErr) {
+      req.log.error({ err: dbErr?.message }, "Payment reservation failed (database unavailable) \u2014 continuing");
+    }
+    if (!reserved) {
       req.log.info({ paymentId }, "Webhook duplicate \u2014 ignoring");
       res.json({ received: true, deduped: true });
       return;
@@ -57543,7 +57556,12 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
     const methodLabel = method === "MB" ? "Multibanco" : method === "MBW" ? "MB WAY" : method === "CC" ? "Cart\xE3o de cr\xE9dito" : method || "Cart\xE3o";
     const amountStr = paidAmount.toFixed(2);
     let faturaLine = "";
-    const stored = orderKey ? await getPendingOrder(orderKey) : void 0;
+    let stored = void 0;
+    try {
+      stored = orderKey ? await getPendingOrder(orderKey) : void 0;
+    } catch (dbErr) {
+      req.log.error({ err: dbErr?.message }, "Pending order lookup failed (database unavailable)");
+    }
     if (stored) {
       const storedTotalCents = Math.round(stored.totalEur * 100);
       const paidCents = Math.round(paidAmount * 100);
@@ -57576,13 +57594,15 @@ webhookRouter.post("/webhook/easypay", webhookLimiter, async (req, res) => {
           }
           faturaLine = `\u{1F4C4} Fatura-Recibo: ${result.document_number || result.document_id}` + (invoiceEmailed ? ` (enviada para ${stored.customer.email})` : ` (N\xC3O enviada por email \u2014 verifique Moloni)`) + `
 `;
-          await deletePendingOrder(orderKey);
+          await deletePendingOrder(orderKey).catch(() => {
+          });
         } catch (e) {
           req.log.error({ err: e?.message }, "Moloni invoice error");
           faturaLine = `\u26A0\uFE0F ERRO ao emitir fatura no Moloni: ${e?.message ?? e}
    \u2192 Emita manualmente em https://www.moloni.pt
 `;
-          await releasePayment(paymentId);
+          await releasePayment(paymentId).catch(() => {
+          });
         }
       }
     } else {
