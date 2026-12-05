@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { db, rateLimitsTable } from "@workspace/db";
+import { db, ensureSchema, rateLimitsTable } from "@workspace/db";
 import { sql, lt } from "drizzle-orm";
 
 /**
@@ -17,6 +17,7 @@ async function hit(
   windowStart: number,
   windowMs: number,
 ): Promise<boolean> {
+  await ensureSchema();
   const id = `${bucket}:${identifier}:${windowStart}`;
   const expiresAt = new Date(windowStart + windowMs);
 

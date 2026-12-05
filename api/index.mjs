@@ -56776,17 +56776,47 @@ if (!process.env.DATABASE_URL) {
 }
 var pool = new Pool3({ connectionString: process.env.DATABASE_URL });
 var db = drizzle(pool, { schema: schema_exports });
+var SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS pending_orders (
+  order_key text PRIMARY KEY,
+  data jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS processed_payments (
+  payment_id text PRIMARY KEY,
+  processed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS rate_limits (
+  id text PRIMARY KEY,
+  count integer NOT NULL DEFAULT 0,
+  expires_at timestamptz NOT NULL
+);`;
+var schemaReady;
+function ensureSchema() {
+  if (!schemaReady) {
+    schemaReady = pool.query(SCHEMA_SQL).then(
+      () => void 0,
+      (err) => {
+        schemaReady = void 0;
+        throw err;
+      }
+    );
+  }
+  return schemaReady;
+}
 
 // src/lib/orderStore.ts
 var TTL_MS = 24 * 60 * 60 * 1e3;
 var PROCESSED_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 async function setPendingOrder(orderKey, order) {
+  await ensureSchema();
   await db.insert(pendingOrdersTable).values({ orderKey, data: order }).onConflictDoUpdate({
     target: pendingOrdersTable.orderKey,
     set: { data: order, createdAt: /* @__PURE__ */ new Date() }
   });
 }
 async function getPendingOrder(orderKey) {
+  await ensureSchema();
   const rows = await db.select().from(pendingOrdersTable).where(eq(pendingOrdersTable.orderKey, orderKey)).limit(1);
   const row = rows[0];
   if (!row) return void 0;
@@ -56797,6 +56827,7 @@ async function getPendingOrder(orderKey) {
   return row.data;
 }
 async function listPendingOrders() {
+  await ensureSchema();
   const rows = await db.select().from(pendingOrdersTable);
   return rows.map((row) => ({
     orderKey: row.orderKey,
@@ -56805,12 +56836,15 @@ async function listPendingOrders() {
   }));
 }
 async function updatePendingOrderData(orderKey, data) {
+  await ensureSchema();
   await db.update(pendingOrdersTable).set({ data }).where(eq(pendingOrdersTable.orderKey, orderKey));
 }
 async function deletePendingOrder(orderKey) {
+  await ensureSchema();
   await db.delete(pendingOrdersTable).where(eq(pendingOrdersTable.orderKey, orderKey));
 }
 async function tryReservePayment(paymentId) {
+  await ensureSchema();
   if (!paymentId || paymentId === "-") return true;
   const cutoff = new Date(Date.now() - PROCESSED_TTL_MS);
   await db.delete(processedPaymentsTable).where(lt(processedPaymentsTable.processedAt, cutoff));
@@ -56818,12 +56852,14 @@ async function tryReservePayment(paymentId) {
   return inserted.length > 0;
 }
 async function releasePayment(paymentId) {
+  await ensureSchema();
   if (!paymentId) return;
   await db.delete(processedPaymentsTable).where(eq(processedPaymentsTable.paymentId, paymentId));
 }
 
 // src/lib/rateLimit.ts
 async function hit(bucket, identifier, limit, windowStart, windowMs) {
+  await ensureSchema();
   const id = `${bucket}:${identifier}:${windowStart}`;
   const expiresAt = new Date(windowStart + windowMs);
   const rows = await db.insert(rateLimitsTable).values({ id, count: 1, expiresAt }).onConflictDoUpdate({

@@ -1,4 +1,4 @@
-import { db, pendingOrdersTable, processedPaymentsTable } from "@workspace/db";
+import { db, ensureSchema, pendingOrdersTable, processedPaymentsTable } from "@workspace/db";
 import { eq, lt } from "drizzle-orm";
 
 export type StoredOrderItem = {
@@ -45,6 +45,7 @@ const PROCESSED_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  * deployment may run more than one process behind a load balancer).
  */
 export async function setPendingOrder(orderKey: string, order: StoredOrder): Promise<void> {
+  await ensureSchema();
   await db
     .insert(pendingOrdersTable)
     .values({ orderKey, data: order })
@@ -55,6 +56,7 @@ export async function setPendingOrder(orderKey: string, order: StoredOrder): Pro
 }
 
 export async function getPendingOrder(orderKey: string): Promise<StoredOrder | undefined> {
+  await ensureSchema();
   const rows = await db
     .select()
     .from(pendingOrdersTable)
@@ -81,6 +83,7 @@ export async function getPendingOrder(orderKey: string): Promise<StoredOrder | u
 export async function listPendingOrders(): Promise<
   { orderKey: string; data: StoredOrder; createdAt: Date }[]
 > {
+  await ensureSchema();
   const rows = await db.select().from(pendingOrdersTable);
   return rows.map((row) => ({
     orderKey: row.orderKey,
@@ -92,12 +95,14 @@ export async function listPendingOrders(): Promise<
 /** Overwrite the stored data for a pending order (e.g. to record that a
  * recovery email stage was just sent), without touching its createdAt. */
 export async function updatePendingOrderData(orderKey: string, data: StoredOrder): Promise<void> {
+  await ensureSchema();
   await db
     .update(pendingOrdersTable)
     .set({ data })
     .where(eq(pendingOrdersTable.orderKey, orderKey));
 }
 export async function deletePendingOrder(orderKey: string): Promise<void> {
+  await ensureSchema();
   await db.delete(pendingOrdersTable).where(eq(pendingOrdersTable.orderKey, orderKey));
 }
 
@@ -107,6 +112,7 @@ export async function deletePendingOrder(orderKey: string): Promise<void> {
  * this caller wins the race, false if another caller already reserved it.
  */
 export async function tryReservePayment(paymentId: string): Promise<boolean> {
+  await ensureSchema();
   if (!paymentId || paymentId === "-") return true;
 
   // Best-effort GC of expired entries (cheap, runs in same connection)
@@ -124,6 +130,7 @@ export async function tryReservePayment(paymentId: string): Promise<boolean> {
 
 /** Release a reservation (call on failure so retries can proceed). */
 export async function releasePayment(paymentId: string): Promise<void> {
+  await ensureSchema();
   if (!paymentId) return;
   await db.delete(processedPaymentsTable).where(eq(processedPaymentsTable.paymentId, paymentId));
 }
