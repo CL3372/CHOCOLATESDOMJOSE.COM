@@ -201,6 +201,42 @@ const labels: Record<
   },
 };
 
+
+// Google Ads "Purchase" conversion (account 678-175-4872). Sent once, from the
+// paid branch of EasyPay's onSuccess, just before we leave for the success
+// page — so refreshing that page never counts the order twice. transaction_id
+// also lets Google drop any duplicate. If the tag is missing or blocked, we
+// still go to the success page (after at most 1.2 s).
+const ADS_PURCHASE_SEND_TO = "AW-18588689617/vKR4CMjnrscdENHJ459F";
+function reportPurchaseConversion(
+  purchase: { orderKey?: string; valueEur: number } | null,
+  then: () => void,
+) {
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    then();
+  };
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag !== "function" || !purchase) {
+    finish();
+    return;
+  }
+  try {
+    gtag("event", "conversion", {
+      send_to: ADS_PURCHASE_SEND_TO,
+      value: purchase.valueEur,
+      currency: "EUR",
+      transaction_id: purchase.orderKey ?? "",
+      event_callback: finish,
+    });
+  } catch {
+    // never block the customer on tracking
+  }
+  setTimeout(finish, 1200);
+}
+
 export default function CartDrawer({ lang }: { lang: Lang }) {
   const { items, isOpen, closeCart, removeItem, updateQty, total, clearCart } = useCart();
   const l = labels[lang];
@@ -210,6 +246,8 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const [error, setError] = useState<string | null>(null);
   const [manifest, setManifest] = useState<CheckoutManifest | null>(null);
   const checkoutInstanceRef = useRef<CheckoutInstance | null>(null);
+  // Order key + paid total, kept for the Google Ads "Purchase" conversion.
+  const purchaseRef = useRef<{ orderKey?: string; valueEur: number } | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -319,6 +357,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       });
       const data = await res.json();
       if (data.manifest) {
+        purchaseRef.current = { orderKey: data.orderKey, valueEur: Math.round(grandTotal) / 100 };
         setManifest(data.manifest);
         setStep("payment");
         setLoading(false);
@@ -375,7 +414,10 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
           return;
         }
         clearCart();
-        window.location.href = `/checkout/success?lang=${lang}`;
+        const goToSuccess = () => {
+          window.location.href = `/checkout/success?lang=${lang}`;
+        };
+        reportPurchaseConversion(purchaseRef.current, goToSuccess);
       },
       onError: () => {
         setError(l.error);
