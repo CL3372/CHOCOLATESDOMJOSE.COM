@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { Lang } from "./orderStore.js";
+import { getActiveSeason, SEASONAL_GREETING } from "./seasonalGreeting.js";
 
 /**
  * Escape untrusted text before interpolating it into an HTML email template.
@@ -42,70 +43,75 @@ type CustomerCopy = {
   totalLabel: string;
   nifLine: (nif: string) => string;
   faturaNote: string;
+  contactNote: string;
   signature: string;
   team: string;
 };
 
 const CUSTOMER_COPY: Record<Lang, CustomerCopy> = {
   PT: {
-    subject: "Obrigado pela sua encomenda — Chocolates Dom José",
-    greeting: (n) => `Olá ${n || ""},`.trim(),
-    thanks: "Obrigado pela sua encomenda!",
+    subject: "A sua encomenda foi recebida! 😊 — Chocolates Dom José",
+    greeting: (n) => (n ? `Olá ${n}! 😊` : "Olá! 😊"),
+    thanks: "Muito obrigada pela sua encomenda, já a recebemos!",
     processing:
-      "O seu pagamento foi confirmado e a sua encomenda está a ser processada. Iremos prepará-la com todo o cuidado e enviá-la o mais brevemente possível.",
+      "Vamos prepará-la com todo o carinho e enviá-la por NACEX — deverá recebê-la dentro de poucos dias úteis.",
     shippingTitle: "📦 Morada de envio",
     orderTitle: "🛍 Resumo da encomenda",
     totalLabel: "Total",
     nifLine: (nif) => `NIF para fatura: <strong>${nif}</strong>`,
     faturaNote:
       "A fatura oficial será emitida pelo nosso sistema de faturação certificado e enviada para este email.",
-    signature: "Com os melhores cumprimentos,",
-    team: 'Chocolates Dom José <span style="color:#c0392b">♥</span>',
+    contactNote: "Qualquer dúvida, estamos por aqui.",
+    signature: "Com carinho,",
+    team: "Carla – Chocolates Dom José",
   },
   EN: {
-    subject: "Thank you for your order — Chocolates Dom José",
-    greeting: (n) => `Hello ${n || ""},`.trim(),
-    thanks: "Thank you for your order!",
+    subject: "We've received your order! 😊 — Chocolates Dom José",
+    greeting: (n) => (n ? `Hi ${n}! 😊` : "Hi! 😊"),
+    thanks: "Thank you so much for your order, we've received it!",
     processing:
-      "Your payment has been confirmed and your order is now being processed. We will prepare it with great care and ship it as soon as possible.",
+      "We'll prepare it with great care and ship it via NACEX — you should receive it within a few business days.",
     shippingTitle: "📦 Shipping address",
     orderTitle: "🛍 Order summary",
     totalLabel: "Total",
     nifLine: (nif) => `Tax number for invoice: <strong>${nif}</strong>`,
     faturaNote:
       "The official invoice will be issued by our certified invoicing system and sent to this email.",
-    signature: "Kind regards,",
-    team: 'Chocolates Dom José <span style="color:#c0392b">♥</span>',
+    contactNote: "Any questions, we're here to help.",
+    signature: "With love,",
+    team: "Carla – Chocolates Dom José",
   },
   DE: {
-    subject: "Vielen Dank für Ihre Bestellung — Chocolates Dom José",
-    greeting: (n) => `Hallo ${n || ""},`.trim(),
-    thanks: "Vielen Dank für Ihre Bestellung!",
+    subject: "Ihre Bestellung ist eingegangen! 😊 — Chocolates Dom José",
+    greeting: (n) => (n ? `Hallo ${n}! 😊` : "Hallo! 😊"),
+    thanks: "Vielen Dank für Ihre Bestellung, wir haben sie erhalten!",
     processing:
-      "Ihre Zahlung wurde bestätigt und Ihre Bestellung wird jetzt bearbeitet. Wir werden sie mit größter Sorgfalt vorbereiten und so schnell wie möglich versenden.",
+      "Wir bereiten sie mit viel Sorgfalt vor und versenden sie per NACEX — Sie sollten sie innerhalb weniger Werktage erhalten.",
     shippingTitle: "📦 Lieferadresse",
     orderTitle: "🛍 Bestellübersicht",
     totalLabel: "Gesamt",
     nifLine: (nif) => `Steuernummer für Rechnung: <strong>${nif}</strong>`,
     faturaNote:
       "Die offizielle Rechnung wird von unserem zertifizierten Rechnungssystem ausgestellt und an diese E-Mail-Adresse gesendet.",
-    signature: "Mit freundlichen Grüßen,",
-    team: 'Chocolates Dom José <span style="color:#c0392b">♥</span>',
+    contactNote: "Bei Fragen sind wir gerne für Sie da.",
+    signature: "Herzliche Grüße,",
+    team: "Carla – Chocolates Dom José",
   },
   NL: {
-    subject: "Bedankt voor uw bestelling — Chocolates Dom José",
-    greeting: (n) => `Hallo ${n || ""},`.trim(),
-    thanks: "Bedankt voor uw bestelling!",
+    subject: "We hebben uw bestelling ontvangen! 😊 — Chocolates Dom José",
+    greeting: (n) => (n ? `Hallo ${n}! 😊` : "Hallo! 😊"),
+    thanks: "Hartelijk dank voor uw bestelling, we hebben deze ontvangen!",
     processing:
-      "Uw betaling is bevestigd en uw bestelling wordt nu verwerkt. We zullen deze met de grootste zorg voorbereiden en zo snel mogelijk verzenden.",
+      "We bereiden hem met veel zorg voor en versturen hem via NACEX — u zou hem binnen enkele werkdagen moeten ontvangen.",
     shippingTitle: "📦 Verzendadres",
     orderTitle: "🛍 Besteloverzicht",
     totalLabel: "Totaal",
     nifLine: (nif) => `Btw-nummer voor factuur: <strong>${nif}</strong>`,
     faturaNote:
       "De officiële factuur wordt uitgegeven door ons gecertificeerde factureringssysteem en naar dit e-mailadres verzonden.",
-    signature: "Met vriendelijke groet,",
-    team: 'Chocolates Dom José <span style="color:#c0392b">♥</span>',
+    contactNote: "Heeft u vragen? We staan voor u klaar.",
+    signature: "Met liefs,",
+    team: "Carla – Chocolates Dom José",
   },
 };
 
@@ -269,6 +275,12 @@ function buildCustomerHtml(o: OrderDetails, copy: CustomerCopy): string {
     )
     .join("");
 
+  // A seasonal line (Christmas/Easter/etc.) is added automatically when one
+  // is currently active, instead of hardcoding a holiday greeting that would
+  // be wrong outside that window — same mechanism the site's pages use.
+  const season = getActiveSeason();
+  const seasonalLine = season ? SEASONAL_GREETING[season][o.lang ?? "PT"] : null;
+
   return `
   <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#333">
     <h2 style="background:#5a2a0a;color:#fff;padding:14px;margin:0;border-radius:6px 6px 0 0">🍫 Chocolates Dom José</h2>
@@ -296,9 +308,12 @@ function buildCustomerHtml(o: OrderDetails, copy: CustomerCopy): string {
         <strong>📄</strong> ${copy.faturaNote}
       </p>
 
+      <p style="margin-top:18px">${copy.contactNote}</p>
+      ${seasonalLine ? `<p style="font-size:16px;margin-top:10px">${escapeHtml(seasonalLine)}</p>` : ""}
+
       <p style="margin-top:24px;color:#555">
         ${copy.signature}<br/>
-        <strong>${copy.team}</strong><br/>
+        <strong>${copy.team} <span style="color:#c0392b">♥</span></strong><br/>
         <a href="https://chocolatesdomjose.com" style="color:#5a2a0a">chocolatesdomjose.com</a>
       </p>
     </div>
