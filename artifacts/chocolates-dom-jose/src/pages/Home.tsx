@@ -26,6 +26,7 @@ import trufaFestImg from "@assets/52EF516A-0E69-4111-BB45-52077856933F_1_105_c_1
 import piriImg1 from "@assets/dom-piri-piri-whole-jar-web.jpg";
 import benficaBoxImg from "@assets/benfica-truffle-box-web.jpg";
 import crownSrc from "@assets/logo_crown_transparent.png";
+import seloPortugalSrc from "@assets/portugal-sou-eu-selo-neg.svg";
 import cabazMiniImg from "@assets/cabaz-natal-mini-web.png";
 import cabazClassicoImg from "@assets/cabaz-natal-classico-web.png";
 import cabazPremiumImg from "@assets/cabaz-natal-premium-web.png";
@@ -1390,6 +1391,14 @@ export default function Home() {
       </div>
 
       <footer className="border-t border-white/10 py-8 text-center text-sm text-white/40">
+               <div className="mb-5 flex justify-center">
+          <img
+            src={seloPortugalSrc}
+            alt="Portugal Sou Eu"
+            loading="lazy"
+            className="h-14 w-auto opacity-90"
+          />
+        </div>
         <div className="mb-5">
           <PaymentLogos />
         </div>
