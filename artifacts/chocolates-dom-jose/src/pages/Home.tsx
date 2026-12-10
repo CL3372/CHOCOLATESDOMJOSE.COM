@@ -1396,7 +1396,7 @@ export default function Home() {
             src={seloPortugalSrc}
             alt="Portugal Sou Eu"
             loading="lazy"
-            className="h-14 w-auto opacity-90"
+            className="h-24 w-auto opacity-90"
           />
         </div>
         <div className="mb-5">
